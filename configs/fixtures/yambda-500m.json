@@ -1,0 +1,20 @@
+{
+  "name": "yambda-500m",
+  "user": "uid",
+  "item": "item_id",
+  "time": "timestamp",
+  "time_unit": "seconds",
+  "events": {
+    "listen": true
+  },
+  "sources": [
+    {
+      "path": "../../data/prepared/fixtures/demo/yambda-500m.parquet",
+      "event": "listen",
+      "attributes": [
+        "played_ratio_pct",
+        "track_length_seconds"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "two-interests",
+  "user": "user",
+  "item": "track",
+  "time": "time",
+  "time_unit": "seconds",
+  "events": {
+    "play": true
+  },
+  "sources": [
+    {
+      "path": "../../data/prepared/fixtures/two-theme/events.parquet",
+      "event": "play"
+    }
+  ],
+  "groups": {
+    "path": "../../data/prepared/fixtures/two-theme/groups.parquet",
+    "item": "track",
+    "group": "theme",
+    "as_feature": false
+  }
+}

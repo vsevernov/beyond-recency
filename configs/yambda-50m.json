@@ -1,0 +1,13 @@
+{
+  "name": "yambda-50m",
+  "user": "uid",
+  "item": "item_id",
+  "time": "timestamp",
+  "time_unit": "seconds",
+  "events": {"listen": true},
+  "sources": [{
+    "path": "../data/raw/yambda/50m/listens/*.parquet",
+    "event": "listen",
+    "attributes": ["played_ratio_pct", "track_length_seconds"]
+  }]
+}
