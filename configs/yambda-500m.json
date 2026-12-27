@@ -4,10 +4,16 @@
   "item": "item_id",
   "time": "timestamp",
   "time_unit": "seconds",
-  "events": {"listen": true},
-  "sources": [{
-    "path": "../data/raw/yambda/500m/listens/*.parquet",
-    "event": "listen",
-    "attributes": ["played_ratio_pct", "track_length_seconds"]
-  }]
+  "events": {"listen": true, "like": true, "dislike": false, "unlike": false, "undislike": false},
+  "sources": [
+    {
+      "path": "../data/raw/yambda/500m/listens/*.parquet",
+      "event": "listen",
+      "attributes": ["played_ratio_pct", "track_length_seconds"]
+    },
+    {"path": "../data/raw/yambda/500m/likes/*.parquet", "event": "like"},
+    {"path": "../data/raw/yambda/500m/dislikes/*.parquet", "event": "dislike"},
+    {"path": "../data/raw/yambda/500m/unlikes/*.parquet", "event": "unlike"},
+    {"path": "../data/raw/yambda/500m/undislikes/*.parquet", "event": "undislike"}
+  ]
 }

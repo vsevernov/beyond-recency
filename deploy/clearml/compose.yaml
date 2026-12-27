@@ -1,0 +1,75 @@
+# Tracking services from the upstream ClearML Server v2.4.0 compose stack.
+name: beyond-recency-clearml
+
+x-server: &server
+  image: ${CLEARML_SERVER_IMAGE:-clearml/server:latest}
+  restart: unless-stopped
+
+services:
+  mongo:
+    image: mongo:8.0.15
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+
+  redis:
+    image: redis:8.2.3
+    restart: unless-stopped
+    volumes:
+      - redis-data:/data
+
+  elasticsearch:
+    image: elasticsearch:8.19.9
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms1g -Xmx1g"
+    volumes:
+      - search-data:/usr/share/elasticsearch/data
+
+  fileserver:
+    <<: *server
+    command: [fileserver]
+    ports:
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - files:/mnt/fileserver
+      - config:/opt/clearml/config
+      - logs:/var/log/clearml
+
+  apiserver:
+    <<: *server
+    command: [apiserver]
+    depends_on: [mongo, redis, elasticsearch, fileserver]
+    environment:
+      CLEARML_ELASTIC_SERVICE_HOST: elasticsearch
+      CLEARML_ELASTIC_SERVICE_PORT: "9200"
+      CLEARML_MONGODB_SERVICE_HOST: mongo
+      CLEARML_MONGODB_SERVICE_PORT: "27017"
+      CLEARML_REDIS_SERVICE_HOST: redis
+      CLEARML_REDIS_SERVICE_PORT: "6379"
+      CLEARML_SERVER_DEPLOYMENT_TYPE: linux
+    ports:
+      - "127.0.0.1:8008:8008"
+    volumes:
+      - files:/mnt/fileserver
+      - config:/opt/clearml/config
+      - logs:/var/log/clearml
+
+  webserver:
+    <<: *server
+    command: [webserver]
+    depends_on: [apiserver]
+    ports:
+      - "127.0.0.1:8080:80"
+
+volumes:
+  mongo-data:
+  mongo-config:
+  redis-data:
+  search-data:
+  files:
+  config:
+  logs:

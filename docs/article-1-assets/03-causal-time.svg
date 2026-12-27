@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="306" viewBox="0 0 960 306" role="img" aria-labelledby="title desc" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+  <title id="title">Каузальность зависит и от признаков</title>
+  <desc id="desc">После добавления C время B от начала фрагмента и от предыдущего события остаётся равным десяти дням. До конца фрагмента было ноль дней, стало два.</desc>
+  <defs>
+    <linearGradient id="base" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#21172F"/><stop offset="1" stop-color="#110E1C"/></linearGradient>
+    <linearGradient id="violet" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#7353A7"/><stop offset="1" stop-color="#593584"/></linearGradient>
+    <linearGradient id="panel" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#282033"/><stop offset="1" stop-color="#21192D"/></linearGradient>
+    <radialGradient id="bloom" cx="93%" cy="0%" r="81%"><stop stop-color="#834E87" stop-opacity=".36"/><stop offset=".65" stop-color="#603C72" stop-opacity=".06"/><stop offset="1" stop-color="#603C72" stop-opacity="0"/></radialGradient>
+    <clipPath id="frame"><rect width="960" height="306" rx="17"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="960" height="306" fill="url(#base)"/>
+    <rect width="960" height="306" fill="url(#bloom)"/>
+    <g fill="none" stroke="#B789C5" stroke-opacity=".16" aria-hidden="true">
+      <path d="M718 -4 Q858 82 975 12"/><path d="M752 -5 Q865 62 968 5"/><path d="M794 -6 Q876 40 953 -4"/>
+    </g>
+  </g>
+  <text x="34" y="40" fill="#F8F3FF" font-size="22.5" font-weight="500" text-anchor="start" letter-spacing="-0.45">Каузальность зависит и от признаков</text>
+  <text x="34" y="88" fill="#C2B5D2" font-size="16" font-weight="500" text-anchor="start" letter-spacing="0">Входные признаки B</text>
+  <rect x="332" y="61" width="282" height="223" rx="12" fill="url(#panel)" stroke="#51415D" stroke-width="1"/>
+  <text x="352" y="88" fill="#F8F3FF" font-size="17" font-weight="500" text-anchor="start" letter-spacing="0">Префикс</text>
+  <path d="M370 122 L428 122" fill="none" stroke="#625670" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="370" cy="122" r="16.5" fill="#282035" stroke="#82718E" stroke-width="1"/>
+  <text x="370" y="127.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">A</text>
+  <circle cx="428" cy="122" r="16.5" fill="url(#violet)" stroke="#C9ACFF" stroke-width="1"/>
+  <text x="428" y="127.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">B</text>
+  <path d="M349 151 L597 151" fill="none" stroke="#493953" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="473" y="181" fill="#F8F3FF" font-size="17" font-weight="500" text-anchor="middle" letter-spacing="0">10 дней</text>
+  <text x="473" y="216" fill="#F8F3FF" font-size="17" font-weight="500" text-anchor="middle" letter-spacing="0">10 дней</text>
+  <rect x="344" y="236" width="258" height="33" rx="7" fill="#3A294B" stroke="none" stroke-width="1"/>
+  <text x="473" y="259" fill="#CEB2FF" font-size="17" font-weight="500" text-anchor="middle" letter-spacing="0">0 дней</text>
+  <rect x="644" y="61" width="282" height="223" rx="12" fill="url(#panel)" stroke="#51415D" stroke-width="1"/>
+  <text x="664" y="88" fill="#F8F3FF" font-size="17" font-weight="500" text-anchor="start" letter-spacing="0">Полный вход</text>
+  <path d="M682 122 L798 122" fill="none" stroke="#625670" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="682" cy="122" r="16.5" fill="#282035" stroke="#82718E" stroke-width="1"/>
+  <text x="682" y="127.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">A</text>
+  <circle cx="740" cy="122" r="16.5" fill="url(#violet)" stroke="#C9ACFF" stroke-width="1"/>
+  <text x="740" y="127.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">B</text>
+  <circle cx="798" cy="122" r="16.5" fill="#282035" stroke="#82718E" stroke-width="1"/>
+  <text x="798" y="127.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">C</text>
+  <path d="M661 151 L909 151" fill="none" stroke="#493953" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="785" y="181" fill="#F8F3FF" font-size="17" font-weight="500" text-anchor="middle" letter-spacing="0">10 дней</text>
+  <text x="785" y="216" fill="#F8F3FF" font-size="17" font-weight="500" text-anchor="middle" letter-spacing="0">10 дней</text>
+  <rect x="656" y="236" width="258" height="33" rx="7" fill="#3A294B" stroke="none" stroke-width="1"/>
+  <text x="785" y="259" fill="#CEB2FF" font-size="17" font-weight="500" text-anchor="middle" letter-spacing="0">2 дня</text>
+  <text x="298" y="181" fill="#E6DEF4" font-size="15.5" font-weight="400" text-anchor="end" letter-spacing="0">От начала фрагмента</text>
+  <text x="298" y="216" fill="#E6DEF4" font-size="15.5" font-weight="400" text-anchor="end" letter-spacing="0">От предыдущего события</text>
+  <text x="298" y="259" fill="#CEB2FF" font-size="15.5" font-weight="400" text-anchor="end" letter-spacing="0">До конца фрагмента</text>
+</svg>

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "beyond-recency"
+version = "0.1.0"
+description = "Compare PinnerFormer training objectives for returning interests"
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.24", "polars>=1.44.2,<2", "torch>=2.2,<3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.9"]
+clearml = ["clearml>=2.0.2,<3"]
+
+[project.scripts]
+beyond-recency = "pinnerformer.experiment:main"
+download-yambda = "pinnerformer.download_yambda:main"
+compare-retrieval = "pinnerformer.compare:main"
+beyond-recency-clearml = "pinnerformer.clearml_export:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+
+[tool.ruff]
+cache-dir = "~/.cache/ruff/beyond-recency"

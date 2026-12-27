@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="250" viewBox="0 0 960 250" role="img" aria-labelledby="title desc" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+  <title id="title">История прослушиваний</title>
+  <desc id="desc">A₀, B₁₀ и C₁₂ входят в префикс при T = 12. Будущее содержит E₁₄, F₁₆ и повтор A₁₈.</desc>
+  <defs>
+    <linearGradient id="base" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#21172F"/><stop offset="1" stop-color="#110E1C"/></linearGradient>
+    <linearGradient id="violet" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#7353A7"/><stop offset="1" stop-color="#593584"/></linearGradient>
+    <radialGradient id="bloom" cx="93%" cy="0%" r="81%"><stop stop-color="#834E87" stop-opacity=".36"/><stop offset=".65" stop-color="#603C72" stop-opacity=".06"/><stop offset="1" stop-color="#603C72" stop-opacity="0"/></radialGradient>
+    <clipPath id="frame"><rect width="960" height="250" rx="17"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="960" height="250" fill="url(#base)"/>
+    <rect width="960" height="250" fill="url(#bloom)"/>
+    <g fill="none" stroke="#B789C5" stroke-opacity=".16" aria-hidden="true">
+      <path d="M718 -4 Q858 82 975 12"/><path d="M752 -5 Q865 62 968 5"/><path d="M794 -6 Q876 40 953 -4"/>
+    </g>
+  </g>
+  <text x="34" y="40" fill="#F8F3FF" font-size="22.5" font-weight="500" text-anchor="start" letter-spacing="-0.45">История прослушиваний</text>
+  <text x="477" y="77" fill="#C2B5D2" font-size="16" font-weight="400" text-anchor="middle" letter-spacing="0">Первое A и повтор разделяют 18 дней</text>
+  <path d="M75 103 v-9 H885 v9" fill="none" stroke="#A589B9" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M75 139 L885 139" fill="none" stroke="#625670" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="75" cy="139" r="16.5" fill="url(#violet)" stroke="#C9ACFF" stroke-width="1"/>
+  <text x="75" y="144.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">A</text>
+  <text x="75" y="184" fill="#C2B5D2" font-size="15" font-weight="500" text-anchor="middle" letter-spacing="0">0</text>
+  <circle cx="525" cy="139" r="16.5" fill="#282035" stroke="#82718E" stroke-width="1"/>
+  <text x="525" y="144.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">B</text>
+  <text x="525" y="184" fill="#C2B5D2" font-size="15" font-weight="500" text-anchor="middle" letter-spacing="0">10</text>
+  <circle cx="615" cy="139" r="23" fill="none" stroke="#F8F3FF" stroke-width="1.4"/>
+  <circle cx="615" cy="139" r="16.5" fill="#282035" stroke="#82718E" stroke-width="1"/>
+  <text x="615" y="144.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">C</text>
+  <text x="615" y="184" fill="#F8F3FF" font-size="15" font-weight="500" text-anchor="middle" letter-spacing="0">12 · T</text>
+  <circle cx="705" cy="139" r="16.5" fill="#282035" stroke="#82718E" stroke-width="1"/>
+  <text x="705" y="144.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">E</text>
+  <text x="705" y="184" fill="#C2B5D2" font-size="15" font-weight="500" text-anchor="middle" letter-spacing="0">14</text>
+  <circle cx="795" cy="139" r="16.5" fill="#282035" stroke="#82718E" stroke-width="1"/>
+  <text x="795" y="144.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">F</text>
+  <text x="795" y="184" fill="#C2B5D2" font-size="15" font-weight="500" text-anchor="middle" letter-spacing="0">16</text>
+  <circle cx="885" cy="139" r="16.5" fill="url(#violet)" stroke="#C9ACFF" stroke-width="1"/>
+  <text x="885" y="144.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">A</text>
+  <text x="885" y="184" fill="#C2B5D2" font-size="15" font-weight="500" text-anchor="middle" letter-spacing="0">18</text>
+  <path d="M75 201 L615 201" fill="none" stroke="#B698D2" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M630 201 L885 201" fill="none" stroke="#625670" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="345" y="227" fill="#E6DEF4" font-size="15" font-weight="400" text-anchor="middle" letter-spacing="0">Вход энкодера</text>
+  <text x="757" y="227" fill="#C2B5D2" font-size="15" font-weight="400" text-anchor="middle" letter-spacing="0">Будущие события</text>
+</svg>

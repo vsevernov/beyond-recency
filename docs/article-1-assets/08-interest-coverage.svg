@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="267" viewBox="0 0 960 267" role="img" aria-labelledby="title desc" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+  <title id="title">Две задачи в одном списке кандидатов</title>
+  <desc id="desc">В двух списках по четыре места. Четыре карточки посуды покрывают одну группу, три карточки посуды и обувь — обе.</desc>
+  <defs>
+    <linearGradient id="base" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#21172F"/><stop offset="1" stop-color="#110E1C"/></linearGradient>
+    <linearGradient id="violet" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#7353A7"/><stop offset="1" stop-color="#593584"/></linearGradient>
+    <linearGradient id="orchid" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#91568E"/><stop offset="1" stop-color="#704474"/></linearGradient>
+    <radialGradient id="bloom" cx="93%" cy="0%" r="81%"><stop stop-color="#834E87" stop-opacity=".36"/><stop offset=".65" stop-color="#603C72" stop-opacity=".06"/><stop offset="1" stop-color="#603C72" stop-opacity="0"/></radialGradient>
+    <clipPath id="frame"><rect width="960" height="267" rx="17"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="960" height="267" fill="url(#base)"/>
+    <rect width="960" height="267" fill="url(#bloom)"/>
+    <g fill="none" stroke="#B789C5" stroke-opacity=".16" aria-hidden="true">
+      <path d="M718 -4 Q858 82 975 12"/><path d="M752 -5 Q865 62 968 5"/><path d="M794 -6 Q876 40 953 -4"/>
+    </g>
+  </g>
+  <text x="34" y="40" fill="#F8F3FF" font-size="22.5" font-weight="500" text-anchor="start" letter-spacing="-0.45">Две задачи в одном списке кандидатов</text>
+  <text x="314" y="80" fill="#C2B5D2" font-size="15" font-weight="400" text-anchor="start" letter-spacing="0">Четыре места</text>
+  <text x="728" y="80" fill="#C2B5D2" font-size="15" font-weight="400" text-anchor="start" letter-spacing="0">Покрыто групп</text>
+  <path d="M34 92 L926 92" fill="none" stroke="#493953" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M34 154 L926 154" fill="none" stroke="#493953" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="36" y="129" fill="#F8F3FF" font-size="18" font-weight="500" text-anchor="start" letter-spacing="0">Только посуда</text>
+  <circle cx="330" cy="123" r="16.5" fill="url(#violet)" stroke="#C9ACFF" stroke-width="1"/>
+  <text x="330" y="128.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">П</text>
+  <circle cx="414" cy="123" r="16.5" fill="url(#violet)" stroke="#C9ACFF" stroke-width="1"/>
+  <text x="414" y="128.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">П</text>
+  <circle cx="498" cy="123" r="16.5" fill="url(#violet)" stroke="#C9ACFF" stroke-width="1"/>
+  <text x="498" y="128.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">П</text>
+  <circle cx="582" cy="123" r="16.5" fill="url(#violet)" stroke="#C9ACFF" stroke-width="1"/>
+  <text x="582" y="128.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">П</text>
+  <text x="730" y="130" fill="#F8F3FF" font-size="21" font-weight="500" text-anchor="start" letter-spacing="0">1 из 2</text>
+  <rect x="818" y="120" width="33" height="6" rx="3" fill="#B39ADD" stroke="none" stroke-width="1"/>
+  <rect x="857" y="120" width="33" height="6" rx="3" fill="#42364E" stroke="none" stroke-width="1"/>
+  <text x="36" y="192" fill="#F8F3FF" font-size="18" font-weight="500" text-anchor="start" letter-spacing="0">Посуда и обувь</text>
+  <circle cx="330" cy="186" r="16.5" fill="url(#violet)" stroke="#C9ACFF" stroke-width="1"/>
+  <text x="330" y="191.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">П</text>
+  <circle cx="414" cy="186" r="16.5" fill="url(#violet)" stroke="#C9ACFF" stroke-width="1"/>
+  <text x="414" y="191.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">П</text>
+  <circle cx="498" cy="186" r="16.5" fill="url(#violet)" stroke="#C9ACFF" stroke-width="1"/>
+  <text x="498" y="191.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">П</text>
+  <circle cx="582" cy="186" r="16.5" fill="url(#orchid)" stroke="#F0BFF0" stroke-width="1"/>
+  <text x="582" y="191.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">О</text>
+  <text x="730" y="193" fill="#F8F3FF" font-size="21" font-weight="500" text-anchor="start" letter-spacing="0">2 из 2</text>
+  <rect x="818" y="183" width="33" height="6" rx="3" fill="#B39ADD" stroke="none" stroke-width="1"/>
+  <rect x="857" y="183" width="33" height="6" rx="3" fill="#D39CCF" stroke="none" stroke-width="1"/>
+  <path d="M34 219 L926 219" fill="none" stroke="#493953" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="319" cy="244" r="6" fill="url(#violet)" stroke="#C9ACFF" stroke-width="1"/>
+  <text x="334" y="249" fill="#C2B5D2" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">посуда</text>
+  <circle cx="466" cy="244" r="6" fill="url(#orchid)" stroke="#F0BFF0" stroke-width="1"/>
+  <text x="481" y="249" fill="#C2B5D2" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">обувь</text>
+</svg>

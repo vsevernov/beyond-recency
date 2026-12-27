@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="253" viewBox="0 0 960 253" role="img" aria-labelledby="title desc" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+  <title id="title">Две строки E в журнале, один трек в Recall@K</title>
+  <desc id="desc">Четыре строки E, E, F, A дают четыре возможных обучающих события. В Recall@K учитываются три уникальных трека E, F, A.</desc>
+  <defs>
+    <linearGradient id="base" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#21172F"/><stop offset="1" stop-color="#110E1C"/></linearGradient>
+    <linearGradient id="violet" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#7353A7"/><stop offset="1" stop-color="#593584"/></linearGradient>
+    <radialGradient id="bloom" cx="93%" cy="0%" r="81%"><stop stop-color="#834E87" stop-opacity=".36"/><stop offset=".65" stop-color="#603C72" stop-opacity=".06"/><stop offset="1" stop-color="#603C72" stop-opacity="0"/></radialGradient>
+    <clipPath id="frame"><rect width="960" height="253" rx="17"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="960" height="253" fill="url(#base)"/>
+    <rect width="960" height="253" fill="url(#bloom)"/>
+    <g fill="none" stroke="#B789C5" stroke-opacity=".16" aria-hidden="true">
+      <path d="M718 -4 Q858 82 975 12"/><path d="M752 -5 Q865 62 968 5"/><path d="M794 -6 Q876 40 953 -4"/>
+    </g>
+  </g>
+  <text x="34" y="40" fill="#F8F3FF" font-size="22.5" font-weight="500" text-anchor="start" letter-spacing="-0.45">Две строки E в журнале, один трек в Recall@K</text>
+  <text x="36" y="104" fill="#F8F3FF" font-size="18" font-weight="500" text-anchor="start" letter-spacing="0">Строки событий</text>
+  <text x="36" y="128" fill="#C2B5D2" font-size="15" font-weight="400" text-anchor="start" letter-spacing="0">Таргеты при обучении</text>
+  <text x="36" y="209" fill="#F8F3FF" font-size="18" font-weight="500" text-anchor="start" letter-spacing="0">Уникальные треки</text>
+  <text x="36" y="233" fill="#C2B5D2" font-size="15" font-weight="400" text-anchor="start" letter-spacing="0">Таргеты при оценке</text>
+  <path d="M363 119 C363 157 424 153 424 195" fill="none" stroke="#AF84CD" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="363" cy="102" r="16.5" fill="url(#violet)" stroke="#C9ACFF" stroke-width="1"/>
+  <text x="363" y="107.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">E</text>
+  <path d="M485 119 C485 157 424 153 424 195" fill="none" stroke="#AF84CD" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="485" cy="102" r="16.5" fill="url(#violet)" stroke="#C9ACFF" stroke-width="1"/>
+  <text x="485" y="107.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">E</text>
+  <path d="M664 119 C664 157 664 153 664 195" fill="none" stroke="#625670" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="664" cy="102" r="16.5" fill="#282035" stroke="#82718E" stroke-width="1"/>
+  <text x="664" y="107.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">F</text>
+  <path d="M830 119 C830 157 830 153 830 195" fill="none" stroke="#625670" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="830" cy="102" r="16.5" fill="#282035" stroke="#82718E" stroke-width="1"/>
+  <text x="830" y="107.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">A</text>
+  <circle cx="424" cy="212" r="16.5" fill="url(#violet)" stroke="#C9ACFF" stroke-width="1"/>
+  <text x="424" y="217.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">E</text>
+  <circle cx="664" cy="212" r="16.5" fill="#282035" stroke="#82718E" stroke-width="1"/>
+  <text x="664" y="217.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">F</text>
+  <circle cx="830" cy="212" r="16.5" fill="#282035" stroke="#82718E" stroke-width="1"/>
+  <text x="830" y="217.5" fill="#F8F3FF" font-size="15" font-weight="600" text-anchor="middle" letter-spacing="0">A</text>
+</svg>
