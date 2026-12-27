@@ -2,13 +2,47 @@
 
 Compare four PinnerFormer training objectives on Yambda 50M or 500M. Each run uses the same five action types in history. Future listens and likes are eligible targets. Dislikes, unlikes and undislikes provide context.
 
-## Run a Yambda experiment
+## Set up a fresh clone
 
-From the repository root, run the full 50M experiment with:
+On macOS or Linux, install Git, Make and [uv](https://docs.astral.sh/uv/getting-started/installation/). Clone the repository, then run the remaining commands from its root.
 
 ```bash
-make run
+git clone https://github.com/vsevernov/beyond-recency.git
+cd beyond-recency
 ```
+
+Create a Python 3.11 environment and install the project with its dependencies (NumPy, Polars and PyTorch).
+
+```bash
+uv venv --python 3.11 "$HOME/.venvs/beyond-recency"
+source "$HOME/.venvs/beyond-recency/bin/activate"
+uv pip install -e .
+download-yambda --help
+```
+
+The last command prints the downloader options. In a new terminal, activate the same environment again before running project commands.
+
+## Download and prepare Yambda
+
+For a first experiment, run the following command. It downloads the six flat Parquet tables for the 50M release from [Yambda on Hugging Face](https://huggingface.co/datasets/yandex/yambda) and prepares the training and evaluation split on CPU.
+
+```bash
+make data
+```
+
+The original tables go in `data/raw/yambda/50m/`. With the default config, the command prints `Prepared split:` followed by the path to `data/prepared/yambda-50m/len256-buckets4/`. The split settings are recorded there in `preparation.json`.
+
+If you only want the original Parquet files, use the downloader directly. You can run `make data` later to prepare the split from those files.
+
+```bash
+download-yambda --size 50m
+```
+
+After an interrupted download, rerun the same command. It validates completed tables and downloads the missing ones. For the 500M release, use `make data SIZE=500m` or `download-yambda --size 500m`. Both releases have their own directories. See the [data layout](data/README.md) for individual files and optional track embeddings.
+
+## Run a Yambda experiment
+
+After `make data`, run `make train` and then `make inference`. To execute all three stages in one command, use `make run`.
 
 | Stage | Command | Result |
 |---|---|---|
@@ -16,7 +50,7 @@ make run
 | Training | `make train` | Trains AA, DAA, DLA-time and DLA-pos on the prepared split and evaluates them on the same held-out users. |
 | Inference | `make inference` | Loads the saved checkpoints and exports track vectors and held-out user vectors at the split cutoff. |
 
-Use `SIZE=500m` for the larger release, for example `make run SIZE=500m`. To run a single variant, use `OBJECTIVE=daa`. Data preparation uses CPU. Training and inference use one CUDA GPU when available, otherwise CPU. Override with `DEVICE=cpu` or `DEVICE=cuda`. On a fresh checkout, first install the package in your active Python 3.11+ environment with `uv pip install -e .`.
+Use `SIZE=500m` for the larger release, for example `make run SIZE=500m`. To run a single variant, use `OBJECTIVE=daa`. Training and inference use one CUDA GPU when available, otherwise CPU. Override with `DEVICE=cpu` or `DEVICE=cuda`.
 
 Set `prepared_dir`, `length`, `num_buckets`, `seed`, `test_days`, and `recent` in [configs/pinnerformer.json](configs/pinnerformer.json). The release config selects the raw event tables. The four objectives share one split, for example `data/prepared/yambda-50m/len256-buckets4/` for 256 events and four buckets. If the source data or other split settings change, `make data` rebuilds that directory.
 
@@ -74,6 +108,6 @@ When artist metadata and an eligible cohort are available, the artist metric cou
 | `data/prepared/` | Reusable training and evaluation splits |
 | `models/` | Inference weights, architecture, catalog and feature vocabulary |
 | [src/pinnerformer/](src/pinnerformer/) | Data preparation, encoder, objectives and evaluation |
-| [tests/](tests/) | CPU checks. Run `.venv/bin/python -B -m pytest -q` |
+| [tests/](tests/) | CPU checks. In the active environment, run `uv pip install -e '.[dev]'` and then `python -B -m pytest -q`. |
 
 [Experiment guide](docs/experiment-guide.md) · [Multi-interest evaluation](docs/multi-interest.md) · [PinnerFormer paper comparison](docs/pinnerformer-paper.md) · [ClearML](docs/clearml.md)

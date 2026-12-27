@@ -1,6 +1,6 @@
 # Data layout
 
-Use `data/raw/yambda/` as the shared source for Yambda experiments. Place the original files here once. The folder names distinguish the two releases even when the upstream Parquet filenames coincide.
+After [setting up the environment](../README.md#set-up-a-fresh-clone), run `make data` from the repository root to download Yambda 50M and prepare the split. To download only the raw files, run `download-yambda --size 50m`. For 500M, use `make data SIZE=500m` or `download-yambda --size 500m`. The downloader keeps each release under its own directory in `data/raw/yambda/`.
 
 ```text
 data/
