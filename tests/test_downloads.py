@@ -135,3 +135,23 @@ def test_optional_embedding_download_is_validated_and_reusable(tmp_path, monkeyp
     assert pl.read_parquet(tmp_path / "embeddings.parquet").rows() == [
         (21, [0.5, -1.0])
     ]
+
+
+def test_yambda_embedding_pair_download_and_selection(tmp_path, monkeypatch):
+    info = {"sha": "fixed", "siblings": [{"rfilename": "embeddings.parquet"}]}
+    monkeypatch.setattr(download_yambda, "repository_info", lambda: info)
+    table = pl.DataFrame(
+        {"item_id": [21], "embed": [[3.0, 4.0]], "normalized_embed": [[0.6, 0.8]]}
+    )
+    monkeypatch.setattr(
+        download_yambda, "fetch", lambda revision, path, dest: table.write_parquet(dest)
+    )
+    download_yambda.download_embeddings(tmp_path)
+    path = tmp_path / "embeddings.parquet"
+    assert pl.read_parquet(path).equals(table)
+    for column, expected in ((None, "normalized_embed"), ("embed", "embed")):
+        source, selected = download_yambda.scan_track_embeddings(
+            {"path": str(path), "id_column": "item_id", "vector_column": column}
+        )
+        assert selected == expected
+        assert source.collect().rows() == [("21", table[expected].to_list()[0])]

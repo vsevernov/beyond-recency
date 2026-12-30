@@ -51,11 +51,18 @@ def scan_track_embeddings(spec):
         if isinstance(dtype, (pl.Array, pl.List)) and dtype.inner.is_numeric()
     ]
     vector_column = spec["vector_column"]
-    if vector_column is None and len(vector_columns) == 1:
-        vector_column = vector_columns[0]
+    if vector_column is None:
+        if len(vector_columns) == 1:
+            vector_column = vector_columns[0]
+        elif id_column == "item_id" and set(vector_columns) == {
+            "embed",
+            "normalized_embed",
+        }:
+            vector_column = "normalized_embed"
     if vector_column not in vector_columns:
         raise ValueError(
-            f"{path}: set track_embeddings.vector_column to a numeric list or array column"
+            f"{path}: set track_embeddings.vector_column to a numeric list or array column. "
+            f"Available vector columns: {vector_columns}"
         )
     return frame.select(
         pl.col(id_column).cast(pl.String).alias("track_id"),
