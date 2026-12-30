@@ -1,0 +1,12 @@
+{
+  "name": "taobao",
+  "user": "user_id",
+  "item": "item_id",
+  "time": "timestamp",
+  "time_unit": "seconds",
+  "events": {"pv": false, "fav": false, "cart": false, "buy": true},
+  "groups": {"event_column": "category_id", "as_feature": true},
+  "sources": [
+    {"path": "../data/raw/taobao/UserBehavior.csv", "format": "taobao_csv", "event_column": "behavior"}
+  ]
+}

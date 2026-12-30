@@ -57,6 +57,7 @@ def export_vectors(root, model_dir, name, objective, device):
         **meta["encoder"],
         num_track_groups=len(vocab["track_group"]),
         organic_values=vocab["is_organic"],
+        num_surfaces=len(vocab.get("surface", [])),
         pretrained_tracks=pretrained,
     )
     model.load_state_dict(weights, assign=True)

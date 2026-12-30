@@ -255,7 +255,7 @@ def test_full_study(tmp_path, caplog, yambda_data, small_profile):
             == len(vocab["is_organic"]) + 1
         )
         assert vocab == {"track_group": [], "is_organic": [0, 1]}
-        assert normalized["track_group"].is_null().all()
+        assert normalized["category_id"].is_null().all()
         reference = None
         for path in sorted(root.glob("*.jsonl")):
             records = [json.loads(line) for line in path.read_text().splitlines()]

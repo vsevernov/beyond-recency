@@ -89,6 +89,9 @@ class PinnerFormerBaseDataset(Dataset):
         self.event_type_ids = _int_array(df["event_type_id"], np.int32)
         self.track_group_indices = _int_array(df["track_group_index"], np.int32)
         self.is_organic = _int_array(df["is_organic"], np.int32)
+        self.surface_indices = (
+            _int_array(df["surface_index"], np.int32) if "surface_index" in df else None
+        )
         self.listen_seconds = (
             df["listen_seconds"].fill_null(0).to_numpy()
             if "listen_seconds" in df
@@ -112,11 +115,16 @@ class PinnerFormerBaseDataset(Dataset):
         out[: end - start] = arr[start:end]
         return torch.from_numpy(out)
 
-    def _duration_feature(self, start, end):
-        if self.listen_seconds is None:
-            return {}
-        seconds = self._padded(self.listen_seconds, start, end, dtype=np.float32)
-        return {"listen_seconds": seconds.unsqueeze(0)}
+    def _optional_features(self, start, end):
+        result = {}
+        if self.listen_seconds is not None:
+            seconds = self._padded(self.listen_seconds, start, end, dtype=np.float32)
+            result["listen_seconds"] = seconds.unsqueeze(0)
+        if self.surface_indices is not None:
+            result["surface_indices"] = self._padded(
+                self.surface_indices, start, end
+            ).unsqueeze(0)
+        return result
 
 
 TRAIN_MODES = ("daa", "aa", "dla_time", "dla_pos")
@@ -367,7 +375,7 @@ class PinnerFormerTrainDataset(PinnerFormerBaseDataset):
             "user_index": user_id,
             "track_indices": track_indices.unsqueeze(0),
             "targets": targets_tensor.unsqueeze(0),
-            **self._duration_feature(start, end),
+            **self._optional_features(start, end),
             "targets_mask": targets_mask_tensor.unsqueeze(0),
             "user_positives": torch.from_numpy(user_positives).unsqueeze(0),
             "seq_mask": (track_indices != self.pad_idx).unsqueeze(0),
@@ -399,7 +407,7 @@ class PinnerFormerInferenceDataset(PinnerFormerBaseDataset):
         track_indices = self._padded(self.track_indices, start, e)
         return {
             "user_index": user_id,
-            **self._duration_feature(start, e),
+            **self._optional_features(start, e),
             "track_indices": track_indices.unsqueeze(0),
             "event_type_ids": self._padded(self.event_type_ids, start, e).unsqueeze(0),
             "track_group_indices": self._padded(

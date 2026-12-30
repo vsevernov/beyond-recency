@@ -18,8 +18,19 @@ def test_upgrade_preserves_tokens_targets_and_old_split_on_failure(
     bucket.mkdir(parents=True)
     (root / "training-shards").mkdir()
     dataset = tmp_path / "events.json"
-    dataset.write_text("{}")
-    spec = {"sources": []}
+    source_table = tmp_path / "listens.parquet"
+    pl.DataFrame({"uid": ["u"], "item": ["0001"], "ts": [1]}).write_parquet(
+        source_table
+    )
+    spec = {
+        "name": "sample",
+        "user": "uid",
+        "item": "item",
+        "time": "ts",
+        "events": {"listen": True},
+        "sources": [{"path": str(source_table), "event": "listen"}],
+    }
+    dataset.write_text(json.dumps(spec))
     opts = SimpleNamespace(
         length=256, seed=42, **dict.fromkeys(experiment.SPLIT_SETTINGS, 1)
     )
@@ -84,6 +95,9 @@ def test_upgrade_preserves_tokens_targets_and_old_split_on_failure(
     assert list(read_targets(bucket)) == [(2, "v", truth)]
     assert TrainingShards.open(root / "training-shards").train_users == {0: 1}
     assert (root / "keep.txt").read_text() == "owned by user"
+    assert pl.read_parquet(root / "events.parquet").select(
+        "user_id", "item_id", "category_id", "event_type"
+    ).rows() == [("u", "0001", None, "listen")]
     before = (root / "preparation.json").stat().st_mtime_ns
     prepare_split(root, dataset, spec, opts, [])
     assert (root / "preparation.json").stat().st_mtime_ns == before

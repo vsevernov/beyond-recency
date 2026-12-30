@@ -25,7 +25,7 @@ from .compare import compare
 from .datasets import TRAIN_MODES as OBJECTIVES
 from .datasets import Collators, PinnerFormerInferenceDataset
 from .evaluation import prepare_evaluation, prepare_training
-from .events import read_spec, scan_sources
+from .events import model_event_columns, read_spec, scan_sources
 from .interest_metrics import (
     INTEREST_METRICS,
     NEAR_DUPLICATE_COSINE,
@@ -179,9 +179,7 @@ def ranked_users(
             input_items = {catalog[i - 1] for i in visible_by_user.pop(idx)}
             old = set(truth["returning"])
             truth["returning_visible"] = sorted(old & input_items)
-            truth["returning_catalog_only"] = sorted(
-                (old & catalog_set) - input_items
-            )
+            truth["returning_catalog_only"] = sorted((old & catalog_set) - input_items)
             truth["returning_unavailable"] = sorted(old - catalog_set)
             users[idx] = uid
             targets[uid] = truth
@@ -195,26 +193,73 @@ def ranked_users(
             yield (*result, evidence) if details else result
 
 
-def prepare_dataset(config, spec, args, directory, workdir):
-    name = spec["name"]
-    logger.info("[%s] Reading events (user fraction %g)", name, args.user_fraction)
-    frame = scan_sources(spec, args.user_fraction).with_columns(
+def write_event_table(config, spec, path):
+    """Persist the shared, one-row-per-action input to temporal preparation."""
+    frame = scan_sources(spec)
+    groups, group_name = None, spec.get("groups", {}).get("event_column")
+    if group_name is None:
+        groups, group_name = load_groups(spec, config)
+        if groups is not None:
+            frame = frame.with_columns(
+                pl.col("track_id")
+                .replace_strict(groups, default=None, return_dtype=pl.String)
+                .alias("track_group")
+            )
+    frame.select(
+        pl.lit(spec["name"]).alias("dataset"),
+        "user_id",
+        pl.col("track_id").alias("item_id"),
+        pl.col("track_group").alias("category_id"),
+        "timestamp",
+        "event_type",
+        "event_type_id",
+        "is_positive",
+        "surface",
+        "is_organic",
+        "played_ratio_pct",
+        "track_length_seconds",
         (
             pl.col("track_length_seconds").cast(pl.Float32)
             * pl.col("played_ratio_pct")
             / 100
-        ).alias("listen_seconds")
-    )
-    groups, group_name = load_groups(spec, config)
-    track_group = (
-        pl.col("track_id").replace_strict(groups, default=None, return_dtype=pl.String)
-        if "groups" in spec
-        else pl.lit(None, dtype=pl.String)
-    )
-    frame = frame.with_columns(track_group.alias("track_group"))
-    normalized = (directory if args.save_events else workdir) / "events.parquet"
-    frame.sink_parquet(normalized, engine="streaming")
-    frame = pl.scan_parquet(normalized)
+        ).alias("listen_seconds"),
+        pl.selectors.starts_with("source__"),
+    ).sink_parquet(path, engine="streaming")
+    return groups, group_name
+
+
+def prepare_dataset(config, spec, args, directory, workdir):
+    name = spec["name"]
+    logger.info("[%s] Reading events (user fraction %g)", name, args.user_fraction)
+    normalized = (
+        directory if args.save_events or args.prepare_only else workdir
+    ) / "events.parquet"
+    groups, group_name = write_event_table(config, spec, normalized)
+    frame = model_event_columns(pl.scan_parquet(normalized))
+    if args.user_fraction < 1:
+        bucket = pl.col("user_id").hash(seed=42) % 1_000_000
+        frame = frame.filter(bucket < args.user_fraction * 1_000_000)
+    if any(source.get("format") == "taobao_csv" for source in spec["sources"]):
+        # Fit only on the nine published dates (2017-11-25 through 12-03, UTC+8).
+        time = pl.col("timestamp")
+        frame = frame.filter(
+            time.is_null() | time.is_between(1511539200, 1512316800, closed="left")
+        )
+    inline_group = spec.get("groups", {}).get("event_column")
+    if inline_group:
+        # Histories keep the category observed on each event. Only unambiguous
+        # item-to-category assignments can earn category credit in evaluation.
+        group = pl.col("track_group")
+        mapping = (
+            frame.select("track_id", "track_group")
+            .drop_nulls()
+            .group_by("track_id")
+            .agg(group.min(), group.max().alias("last_group"))
+            .filter(group == pl.col("last_group"))
+            .select("track_id", "track_group")
+            .collect(engine="streaming")
+        )
+        groups = dict(mapping.iter_rows())
     logger.info(
         "[%s] Preparing temporal split and %d user buckets", name, args.num_buckets
     )
@@ -486,6 +531,7 @@ def train_prepared(root, spec, args, directory, embedding_source, *, task_type=N
                     len(spec["events"]),
                     **encoder_settings(vars(args)),
                     num_track_groups=len(vocab["track_group"]),
+                    num_surfaces=len(vocab.get("surface", [])),
                     organic_values=vocab["is_organic"],
                     pretrained_tracks=pretrained_tracks,
                 ).to(args.device)
@@ -636,7 +682,7 @@ def parse_experiment(argv, *, replace=False):
     p = argparse.ArgumentParser(
         description=__doc__,
         allow_abbrev=False,
-        epilog="For the full Yambda comparison, use beyond-recency run [50m|500m].",
+        epilog="Use beyond-recency run [50m|500m|taobao] for the standard pipeline.",
     )
     inputs = p.add_mutually_exclusive_group(required=True)
     inputs.add_argument("--dataset", type=Path, action="append")
@@ -678,7 +724,7 @@ def parse_experiment(argv, *, replace=False):
     p.add_argument(
         "--save-events",
         action="store_true",
-        help="Save normalized sampled events as events.parquet",
+        help="Keep the full normalized event table (always saved by --prepare-only)",
     )
     p.add_argument(
         "--objectives", nargs="+", choices=OBJECTIVES, default=list(OBJECTIVES)
@@ -804,6 +850,14 @@ def parse_experiment(argv, *, replace=False):
                     "Conflicting pretrained vector paths in the run and dataset configs"
                 )
             spec.setdefault("track_embeddings", embedding_spec)
+    for spec in specs:
+        vectors = spec.get("track_embeddings")
+        if vectors and any(s.get("format") == "taobao_csv" for s in spec["sources"]):
+            shared = (root or Path.cwd()) / "data/raw/yambda/embeddings.parquet"
+            if Path(vectors["path"]).resolve() == shared.resolve():
+                p.error(
+                    "Taobao requires learned item IDs or a Taobao item-vector Parquet path"
+                )
     return p, args, specs, reports, models
 
 

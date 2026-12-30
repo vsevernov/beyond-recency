@@ -30,6 +30,8 @@ FEATURES = (
 
 
 def encode(model, batch, **kwargs):
+    if "surface_indices" in batch:
+        kwargs["surface_indices"] = batch["surface_indices"]
     if model.use_listen_duration:
         kwargs["listen_seconds"] = batch.get("listen_seconds")
     return model.get_users_embeddings(*(batch[key] for key in FEATURES), **kwargs)

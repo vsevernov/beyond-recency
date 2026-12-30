@@ -98,7 +98,9 @@ def validate_saved_study(jobs, prepared, settings, positions):
             raise ValueError("Saved models do not share the same study settings")
         previous = common
         for name in ("split.json", "preparation.json", "catalog.json"):
-            if json.loads((directory / name).read_text()) != read_snapshot(prepared, name):
+            if json.loads((directory / name).read_text()) != read_snapshot(
+                prepared, name
+            ):
                 raise ValueError(f"Saved {name} differs from the prepared split")
 
 
@@ -149,6 +151,54 @@ def run_study(
     from .pipeline import split_fingerprint
 
     spec = read_spec(dataset)
+    # Keep the query-token cap from changing the number of supervised anchors.
+    positions = min(settings.sample_positions, settings.anchors_per_row)
+    jobs = study_jobs(root, dataset, prepared, objective, profile, positions, device)
+    if report_only:
+        validate_saved_study(jobs, prepared, settings, positions)
+    if dataset.stem == "taobao":
+        for mode, (flags, directory) in jobs.items():
+            if not report_only:
+                experiment.main(flags, replace=True)
+            if mode == "off":
+                continue
+            baseline = jobs["off"][1]
+            metrics = {
+                metric: compare(
+                    baseline,
+                    objective,
+                    objective,
+                    "all",
+                    settings.k,
+                    settings.seed,
+                    metric=metric,
+                    second_dir=directory,
+                    summary=True,
+                )
+                for metric in (
+                    "recall",
+                    "relevant_groups_hit",
+                    "two_group_hit",
+                    "subtopic_recall",
+                )
+            }
+            path = directory / "category_comparison.json"
+            save_report(
+                path,
+                {
+                    "mode": mode,
+                    "objective": objective,
+                    "baseline": str(baseline),
+                    "k": settings.k,
+                    "seed": settings.seed,
+                    "metrics": metrics,
+                },
+            )
+            print(
+                f"{mode} vs single: category comparison at {settings.k} saved to {path}",
+                flush=True,
+            )
+        return
     preparation = json.loads((prepared / "preparation.json").read_text())
     if preparation.get("input_fingerprint") != split_fingerprint(
         dataset, spec, settings
@@ -157,11 +207,6 @@ def run_study(
     split = read_snapshot(prepared, "split.json")
     catalog = set(read_snapshot(prepared, "catalog.json"))
     users = set(split["evaluation"])
-    # Keep the query-token cap from changing the number of supervised anchors.
-    positions = min(settings.sample_positions, settings.anchors_per_row)
-    jobs = study_jobs(root, dataset, prepared, objective, profile, positions, device)
-    if report_only:
-        validate_saved_study(jobs, prepared, settings, positions)
     active, cohort = discovery_targets(spec, split, settings.test_days)
     cohort["users_with_target"] = sum(bool(items) for items in active.values())
     cohort["users_with_reachable_target"] = sum(

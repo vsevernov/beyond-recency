@@ -1,4 +1,4 @@
-"""Download Yambda, prepare one temporal split and compare four objectives."""
+"""Prepare a temporal split and compare training objectives on Yambda or Taobao."""
 
 import argparse
 import fcntl
@@ -7,8 +7,12 @@ import json
 import re
 import shutil
 import tempfile
+import zipfile
 from glob import glob
 from pathlib import Path
+from time import monotonic
+from urllib.error import URLError
+from urllib.request import Request, urlopen
 
 import polars as pl
 import torch
@@ -21,12 +25,99 @@ from .storage import checkout_root, data_destination, destinations, publish_dire
 from .track_embeddings import scan_track_embeddings
 
 
+def copy_with_progress(reader, writer, label, total):
+    copied = 0
+
+    def report():
+        size = f"{copied / 2**20:.1f} MiB"
+        if total:
+            size += f" of {total / 2**20:.1f} MiB ({copied * 100 // total}%)"
+        print(f"{label}: {size}", flush=True)
+
+    report()
+    next_report = monotonic() + 5
+    while chunk := reader.read(1024 * 1024):
+        writer.write(chunk)
+        copied += len(chunk)
+        now = monotonic()
+        if now >= next_report and copied != total:
+            report()
+            next_report = now + 5
+    if total is not None and copied != total:
+        raise ValueError(f"{label}: expected {total} bytes, received {copied}")
+    report()
+
+
+def ensure_taobao_csv(source):
+    if source.is_file():
+        return
+    archive = source.with_suffix(source.suffix + ".zip")
+    source.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=source.parent) as tmp:
+        if not archive.is_file():
+            archive = Path(tmp) / archive.name
+            request = Request(
+                "https://api.kaggle.com/v1/datasets.DatasetApiService/DownloadDataset",
+                method="POST",
+                data=json.dumps(
+                    {
+                        "ownerSlug": "marwa80",
+                        "datasetSlug": "userbehavior",
+                        "datasetVersionNumber": 1,
+                    }
+                ).encode(),
+                headers={"Content-Type": "application/json"},
+            )
+            print(
+                "Downloading Taobao User Behavior from Kaggle (marwa80/userbehavior v1)…",
+                flush=True,
+            )
+            try:
+                with (
+                    urlopen(request, timeout=60) as reader,
+                    archive.open("wb") as writer,
+                ):
+                    length = reader.headers.get("Content-Length", "")
+                    total = int(length) if length.isdecimal() else None
+                    copy_with_progress(reader, writer, "Downloading archive", total)
+            except URLError as exc:
+                raise ValueError(
+                    f"Kaggle download failed ({exc}). To use an authenticated Kaggle CLI, run "
+                    f"kaggle datasets download -d marwa80/userbehavior --unzip -p '{source.parent}'"
+                ) from exc
+        try:
+            with zipfile.ZipFile(archive) as packed:
+                matches = [
+                    entry
+                    for entry in packed.infolist()
+                    if not entry.is_dir() and Path(entry.filename).name == source.name
+                ]
+                if len(matches) != 1 or not matches[0].file_size:
+                    raise ValueError(
+                        f"{archive.name}: expected exactly one nonempty {source.name}"
+                    )
+                staged = Path(tmp) / source.name
+                with packed.open(matches[0]) as reader, staged.open("wb") as writer:
+                    copy_with_progress(
+                        reader,
+                        writer,
+                        f"Extracting {source.name}",
+                        matches[0].file_size,
+                    )
+                # Publish only after the full archive member has passed its CRC check.
+                source.hardlink_to(staged)
+        except zipfile.BadZipFile as exc:
+            raise ValueError(
+                f"{archive.name}: invalid or incomplete ZIP archive"
+            ) from exc
+
+
 def split_fingerprint(dataset, spec, settings):
     """Invalidate the split when its definition, settings or source files change."""
     paths = [
         path for source in spec["sources"] for path in sorted(glob(source["path"]))
     ]
-    if "groups" in spec:
+    if "path" in spec.get("groups", {}):
         paths.append(spec["groups"]["path"])
     sources = []
     for path in paths:
@@ -99,20 +190,49 @@ def training_split(prepared, settings):
         )
 
 
+def reuse_split(prepared, dataset, spec, fingerprint):
+    if not prepared.exists():
+        return False
+    manifest = json.loads((prepared / "preparation.json").read_text())
+    if manifest.get("input_fingerprint") != fingerprint:
+        return False
+    version = manifest["version"]
+    if version not in (2, 3):
+        raise ValueError("Unsupported prepared data version")
+    events = prepared / "events.parquet"
+    if (
+        version == 3
+        and events.is_file()
+        and {"dataset", "surface"} <= set(pl.read_parquet_schema(events))
+    ):
+        return True
+
+    with tempfile.TemporaryDirectory(dir=prepared.parent) as tmp:
+        table = Path(tmp) / "events.parquet"
+        experiment.write_event_table(dataset, spec, table)
+        # Legacy shards did not encode surfaces. Rebuild if there is one to learn.
+        if (
+            pl.scan_parquet(table)
+            .select(pl.col("surface").is_not_null().any())
+            .collect()
+            .item()
+        ):
+            return False
+        if version == 2:
+            staged = Path(tmp) / "split"
+            shutil.copytree(prepared, staged)
+            convert_staged_split(staged)
+            table.replace(staged / "events.parquet")
+            publish_directories([(staged, prepared)], replace=True)
+        else:
+            table.replace(events)
+    return True
+
+
 def prepare_split(prepared, dataset, spec, settings, profile):
     fingerprint = split_fingerprint(dataset, spec, settings)
-    if prepared.exists():
-        manifest = json.loads((prepared / "preparation.json").read_text())
-        if manifest.get("input_fingerprint") == fingerprint:
-            if manifest["version"] == 2:
-                with tempfile.TemporaryDirectory(dir=prepared.parent) as tmp:
-                    staged = Path(tmp) / "split"
-                    shutil.copytree(prepared, staged)
-                    convert_staged_split(staged)
-                    publish_directories([(staged, prepared)], replace=True)
-            elif manifest["version"] != 3:
-                raise ValueError("Unsupported prepared data version")
-            return
+    if reuse_split(prepared, dataset, spec, fingerprint):
+        return
     prepared.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=prepared.parent) as tmp:
         output = Path(tmp) / "split"
@@ -135,9 +255,15 @@ def prepare_split(prepared, dataset, spec, settings, profile):
 
 def run(argv):
     parser = argparse.ArgumentParser(prog="beyond-recency run", description=__doc__)
-    parser.add_argument("size", choices=SIZES, nargs="?", default="50m")
     parser.add_argument(
-        "--stage", choices=("data", "train", "inference", "all", "study", "study-report")
+        "dataset",
+        choices=(*SIZES, *(f"yambda-{size}" for size in SIZES), "taobao"),
+        nargs="?",
+        default="50m",
+    )
+    parser.add_argument(
+        "--stage",
+        choices=("data", "train", "inference", "all", "study", "study-report"),
     )
     parser.add_argument(
         "--objective", choices=OBJECTIVES, help="Default: all four objectives"
@@ -166,15 +292,17 @@ def run(argv):
     )
     if device == "cuda" and not torch.cuda.is_available():
         parser.error("--device cuda requires an available CUDA device")
-    name = f"yambda-{args.size}"
+    name = f"yambda-{args.dataset}" if args.dataset in SIZES else args.dataset
     dataset = root / "configs" / f"{name}.json"
     try:
         # Serialize operations on this release so a reader sees one complete generation.
         with dataset.open("rb") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             run_stages(args, root, dataset, name, device)
+    except KeyboardInterrupt:
+        parser.exit(130, f"{name} experiment interrupted.\n")
     except (OSError, ValueError, pl.exceptions.PolarsError) as exc:
-        parser.exit(1, f"Yambda experiment failed: {exc}\n")
+        parser.exit(1, f"{name} experiment failed: {exc}\n")
 
 
 def run_stages(args, root, dataset, name, device):
@@ -199,6 +327,10 @@ def run_stages(args, root, dataset, name, device):
         return
 
     profile = ["--training-config", str(root / "configs/pinnerformer.json")]
+    if name == "taobao":
+        profile.extend(
+            ["--test-days", "2", "--horizon-days", "1", "--no-use-listen-duration"]
+        )
     raw = root / "data/raw/yambda"
     shared_vectors = raw / "embeddings.parquet"
     need_shared = False
@@ -237,14 +369,22 @@ def run_stages(args, root, dataset, name, device):
     prepared = data_destination(prepared, "prepared")
     if args.stage in ("train", "study", "study-report"):
         training_split(prepared, settings)
-        if args.stage != "study-report" and need_shared and not shared_vectors.is_file():
+        if (
+            args.stage != "study-report"
+            and need_shared
+            and not shared_vectors.is_file()
+        ):
             raise ValueError(
-                f"Shared vectors are missing. Run make data SIZE={args.size} first."
+                f"Shared vectors are missing. Run make data DATASET={name} first."
             )
     else:
         if need_shared:
             download_embeddings(raw)
-        download_flat_release(args.size, raw / args.size)
+        if name == "taobao":
+            ensure_taobao_csv(Path(spec["sources"][0]["path"]).resolve())
+        else:
+            size = name.removeprefix("yambda-")
+            download_flat_release(size, raw / size)
         prepare_split(prepared, dataset, spec, settings, profile)
     print(f"Prepared split: {prepared}", flush=True)
     if args.stage == "data":
@@ -253,7 +393,13 @@ def run_stages(args, root, dataset, name, device):
         from .interest_study import run_study
 
         run_study(
-            root, dataset, prepared, objectives[0], profile, settings, device,
+            root,
+            dataset,
+            prepared,
+            objectives[0],
+            profile,
+            settings,
+            device,
             report_only=args.stage == "study-report",
         )
         return

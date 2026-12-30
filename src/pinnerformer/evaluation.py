@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import polars as pl
 
+from .events import model_event_columns
 from .shards import assign_buckets
 
 DAY = 86400
@@ -73,6 +74,7 @@ def prepare_split(
 
 
 def _event_types(events):
+    events = model_event_columns(events)
     schema = events.collect_schema()
     if "event_type_id" not in schema and "is_positive" not in schema:
         return events.with_columns(
@@ -184,7 +186,11 @@ def prepare_training(
     ]
     train = train.select(
         *columns,
-        *(c for c in ("is_organic", "track_group", "listen_seconds") if c in schema),
+        *(
+            c
+            for c in ("is_organic", "track_group", "listen_seconds", "surface")
+            if c in schema
+        ),
     )
     if workdir is not None:
         # Bound the sort for the most recent N actions to one physical user bucket.
@@ -228,6 +234,12 @@ def prepare_training(
         else []
         for column in ("track_group", "is_organic")
     }
+    if "surface" in schema:
+        surfaces = optimization.select(
+            pl.col("surface").drop_nulls().unique().sort()
+        ).collect(engine="streaming")
+        if surfaces.height:
+            vocab["surface"] = surfaces["surface"].to_list()
     indexed = train.join(tracks.lazy(), on="track_id")
     return (
         model_columns(indexed, vocab, "user_id", "bucket", "validation"),
@@ -294,8 +306,21 @@ def model_columns(frame, vocab, *extra):
         else pl.lit(-1, dtype=pl.Int8)
     )
 
+    surface_columns = []
+    if surfaces := vocab.get("surface"):
+        surface_columns.append(
+            pl.col("surface")
+            .replace_strict(
+                surfaces,
+                list(range(1, len(surfaces) + 1)),
+                default=0,
+                return_dtype=pl.Int32,
+            )
+            .alias("surface_index")
+        )
     return frame.select(
         *extra,
+        *surface_columns,
         "user_index",
         "track_index",
         "timestamp",
@@ -349,6 +374,7 @@ def prepare_evaluation(
             "is_positive",
             "is_organic",
             "track_group",
+            *(["surface"] if vocab.get("surface") else []),
             *(
                 ["listen_seconds"]
                 if "listen_seconds" in events.collect_schema()

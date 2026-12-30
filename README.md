@@ -1,6 +1,6 @@
 # Beyond Recency
 
-Compare four PinnerFormer training objectives on Yambda 50M or 500M. Each run uses the same five action types in history. Future listens and likes are eligible targets. Dislikes, unlikes and undislikes provide context.
+Compare four PinnerFormer training objectives on Yambda 50M, Yambda 500M or Taobao User Behavior. Each dataset has its own item catalog, event vocabulary, split and checkpoints. The same preparation, encoder, training and inference code consumes both domains.
 
 ## Set up a fresh clone
 
@@ -39,6 +39,22 @@ download-yambda --size 50m
 ```
 
 After an interrupted download, rerun the same command. It validates completed tables and downloads the missing ones. For the 500M release, use `make data SIZE=500m` or `download-yambda --size 500m`. Both releases have their own directories. See the [data layout](data/README.md) for individual files and optional track embeddings.
+
+## Prepare Taobao User Behavior
+
+The data stage downloads version 1 of [marwa80/userbehavior on Kaggle](https://www.kaggle.com/datasets/marwa80/userbehavior) and extracts its headerless `UserBehavior.csv` into `data/raw/taobao/`. An existing CSV or local `UserBehavior.csv.zip` in that directory takes precedence. If Kaggle requires authentication, run `kaggle datasets download -d marwa80/userbehavior --unzip -p data/raw/taobao` from the repository root using your authenticated Kaggle CLI. The five columns are user ID, item ID, category ID, behavior and Unix timestamp in seconds. The [original Alibaba release](https://tianchi.aliyun.com/dataset/649) describes the data and its license.
+
+```bash
+make data DATASET=taobao
+make train DATASET=taobao OBJECTIVE=daa
+make inference DATASET=taobao OBJECTIVE=daa
+```
+
+Both datasets produce a full `events.parquet` in the printed prepared directory, alongside indexed training and evaluation shards. One row represents one original action, including repeated actions. The shared fields include `dataset`, `user_id`, `item_id`, nullable `category_id`, `timestamp`, `event_type`, `event_type_id`, and `is_positive`. IDs and timestamps are interpreted within their dataset. Yambda retains all five actions, the organic flag, played percentage and track length. The encoder uses the action embedding, organic embedding, estimated listening time and time encoding. Its default positive targets are listens and likes. See the [event schema and missing values](data/README.md#shared-event-table).
+
+Taobao retains page views (`pv`), favorites (`fav`), cart additions (`cart`) and purchases (`buy`) in history. The default target is a future purchase. Change the booleans in [configs/taobao.json](configs/taobao.json) to choose other targets. The standard Taobao run uses a one-day training horizon and a two-day test window within the published nine days. Sampling and date limits apply when building shards. The full event table keeps original rows outside that selection.
+
+Taobao categories train the history encoder's group embedding. Setting `groups.as_feature` to `false` and preparing again gives an ablation with category labels still available for evaluation. `make interest-study DATASET=taobao` compares one vector with both multi-vector variants at the same top-K, including recall of future purchases and coverage of their categories. Each multi-vector run saves `category_comparison.json`. Use `make interest-report DATASET=taobao` to recalculate it from saved rankings.
 
 ## Run a Yambda experiment
 

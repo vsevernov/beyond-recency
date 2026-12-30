@@ -34,6 +34,7 @@ class PinnerFormer(nn.Module):
         organic_emb_dim=16,
         num_track_groups=0,
         organic_values=(),
+        num_surfaces=0,
         pretrained_tracks=None,
         interest_mode="off",
         num_interests=4,
@@ -123,6 +124,18 @@ class PinnerFormer(nn.Module):
             with torch.no_grad():
                 emb.weight[emb.padding_idx].fill_(0.0)
 
+        self.surface_embeddings = None
+        if num_surfaces:
+            self.surface_embeddings = nn.Embedding(
+                num_surfaces + 1,
+                event_type_emb_dim,
+                padding_idx=0,
+                sparse=self.use_sparse_embeddings,
+            )
+            nn.init.normal_(self.surface_embeddings.weight, std=0.01)
+            with torch.no_grad():
+                self.surface_embeddings.weight[0].zero_()
+
         self.positional_embeddings = nn.Embedding(max_seq_len, width)
         nn.init.normal_(self.positional_embeddings.weight, mean=0.0, std=0.01)
 
@@ -156,6 +169,7 @@ class PinnerFormer(nn.Module):
             + track_group_emb_dim
             + event_type_emb_dim
             + organic_emb_dim
+            + (event_type_emb_dim if num_surfaces else 0)
             + self.ts_encoding.output_dim
             + int(use_listen_duration),
             width,
@@ -214,6 +228,7 @@ class PinnerFormer(nn.Module):
         *,
         anchors=None,
         listen_seconds=None,
+        surface_indices=None,
     ):
         seq_len = track_indices.size(1)
         pos_ids = torch.arange(seq_len, device=track_indices.device).unsqueeze(0)
@@ -237,6 +252,10 @@ class PinnerFormer(nn.Module):
             self.is_organic_embeddings(self.organic_embedding_indices[is_organic + 1]),
             time_features,
         ]
+        if self.surface_embeddings is not None:
+            if surface_indices is None:
+                surface_indices = torch.zeros_like(event_type_ids)
+            features.append(self.surface_embeddings(surface_indices))
         if self.use_listen_duration:
             if listen_seconds is None:
                 raise ValueError(

@@ -1,4 +1,4 @@
-"""Map Yambda Parquet files to the study's event schema."""
+"""Map source events to the study's event schema."""
 
 import json
 import re
@@ -27,9 +27,15 @@ def read_spec(path):
     if len({spec["user"], spec["item"], spec["time"]}) != 3:
         raise ValueError("User, item and time columns must be distinct")
     if spec.get("time_unit") != "seconds":
-        raise ValueError("Yambda time_unit must be seconds")
+        raise ValueError("Dataset time_unit must be seconds")
     if spec.get("cutoff") is not None and type(spec["cutoff"]) is not int:
         raise ValueError("cutoff must be integer seconds in the dataset time scale")
+    if "surface_column" in spec and (
+        not isinstance(spec["surface_column"], str)
+        or not spec["surface_column"]
+        or spec["surface_column"] in (spec["user"], spec["item"], spec["time"])
+    ):
+        raise ValueError("surface_column must name a distinct categorical source field")
     if "track_embeddings" in spec:
         spec["track_embeddings"] = resolve_embedding_spec(
             spec["track_embeddings"], path.parent.resolve()
@@ -38,18 +44,33 @@ def read_spec(path):
         group = spec["groups"]
         if (
             not isinstance(group, dict)
-            or not all(
-                isinstance(group.get(k), str) and group[k]
-                for k in ("item", "group", "path")
-            )
-            or group["item"] == group["group"]
-            or not group["path"].endswith((".csv", ".parquet"))
             or type(group.get("as_feature", False)) is not bool
         ):
-            raise ValueError(
-                "groups requires distinct item/group columns and a CSV or Parquet path"
-            )
-        group["path"] = str(path.parent.resolve() / group["path"])
+            raise ValueError("groups requires an object and a boolean as_feature")
+        if "event_column" in group:
+            column = group["event_column"]
+            if (
+                not isinstance(column, str)
+                or not column
+                or group.keys() - {"event_column", "as_feature"}
+                or column in (spec["user"], spec["item"], spec["time"])
+            ):
+                raise ValueError(
+                    "groups.event_column requires a distinct source column"
+                )
+        else:
+            if (
+                not all(
+                    isinstance(group.get(k), str) and group[k]
+                    for k in ("item", "group", "path")
+                )
+                or group["item"] == group["group"]
+                or not group["path"].endswith((".csv", ".parquet"))
+            ):
+                raise ValueError(
+                    "groups requires distinct item/group columns and a CSV or Parquet path"
+                )
+            group["path"] = str(path.parent.resolve() / group["path"])
     events = spec.get("events")
     if (
         not isinstance(events, dict)
@@ -65,9 +86,14 @@ def read_spec(path):
         if (
             not isinstance(source, dict)
             or not isinstance(source.get("path"), str)
-            or not source["path"].endswith(".parquet")
+            or source.get("format", "parquet") not in ("parquet", "taobao_csv")
+            or not source["path"].endswith(
+                ".csv" if source.get("format") == "taobao_csv" else ".parquet"
+            )
         ):
-            raise ValueError("Each Yambda source requires a Parquet file path or glob")
+            raise ValueError(
+                "Each source requires a Parquet path or a taobao_csv CSV path"
+            )
         if ("event" in source) == ("event_column" in source):
             raise ValueError("Specify exactly one of event or event_column per source")
         if "event" in source and (
@@ -80,6 +106,11 @@ def read_spec(path):
             or source["event_column"] in (spec["user"], spec["item"], spec["time"])
         ):
             raise ValueError("event_column must name a distinct event column")
+        group_column = spec.get("groups", {}).get("event_column")
+        if group_column and group_column == source.get("event_column"):
+            raise ValueError(
+                "The group and event type must use distinct source columns"
+            )
         attributes = source.get("attributes", [])
         reserved = (
             spec["user"],
@@ -113,15 +144,34 @@ def scan_sources(spec, user_fraction=1.0):
         kind = source.get("event_column")
         attributes = source.get("attributes", [])
         required = [user, track, timestamp] + ([kind] if kind else [])
-        frame = pl.scan_parquet(path)
+        group = spec.get("groups", {}).get("event_column")
+        if source.get("format") == "taobao_csv":
+            # The publisher's headerless release covers nine days in China Standard Time.
+            frame = pl.scan_csv(
+                path,
+                has_header=False,
+                schema={
+                    "user_id": pl.String,
+                    "item_id": pl.String,
+                    "category_id": pl.String,
+                    "behavior": pl.String,
+                    "timestamp": pl.Int64,
+                },
+            )
+        else:
+            frame = pl.scan_parquet(path)
         schema = frame.collect_schema()
         missing = set(required).difference(schema.names())
         if missing:
             raise ValueError(f"{path}: missing columns {sorted(missing)}")
+        surface = spec.get("surface_column", "surface")
         columns = required + [
-            c for c in ["is_organic", *attributes] if c in schema and c not in required
+            c
+            for c in dict.fromkeys(["is_organic", *attributes, group, surface])
+            if c in schema and c not in required
         ]
-        frame = frame.select(columns)
+        extra_columns = [c for c in schema if c not in columns]
+        frame = frame.select(*columns, *extra_columns)
         if user_fraction < 1:
             bucket = pl.col(user).cast(pl.String).hash(seed=42) % 1_000_000
             frame = frame.filter(bucket < user_fraction * 1_000_000)
@@ -140,6 +190,7 @@ def scan_sources(spec, user_fraction=1.0):
             token = label.replace_strict(event_ids, return_dtype=pl.Int32)
             positive = label.replace_strict(spec["events"], return_dtype=pl.Boolean)
         else:
+            label = pl.lit(source["event"])
             token = pl.lit(event_ids[source["event"]], dtype=pl.Int32)
             positive = pl.lit(spec["events"][source["event"]])
         frames.append(
@@ -147,6 +198,17 @@ def scan_sources(spec, user_fraction=1.0):
                 pl.col(user).cast(pl.String).alias("user_id"),
                 pl.col(track).cast(pl.String).alias("track_id"),
                 pl.col(timestamp).cast(pl.Int64).alias("timestamp"),
+                (
+                    pl.col(group).cast(pl.String)
+                    if group in columns
+                    else pl.lit(None, dtype=pl.String)
+                ).alias("track_group"),
+                (
+                    pl.col(surface).cast(pl.String)
+                    if surface in columns
+                    else pl.lit(None, dtype=pl.String)
+                ).alias("surface"),
+                label.alias("event_type"),
                 token.alias("event_type_id"),
                 positive.cast(pl.Int8).alias("is_positive"),
                 (
@@ -166,6 +228,14 @@ def scan_sources(spec, user_fraction=1.0):
                     .alias(name)
                     for name, dtype in EVENT_ATTRIBUTES.items()
                 ),
+                *(pl.col(c).alias(f"source__{c}") for c in extra_columns),
             )
         )
-    return pl.concat(frames)
+    return pl.concat(frames, how="diagonal")
+
+
+def model_event_columns(events):
+    """Adapt public event IDs to the existing shard and encoder vocabulary."""
+    if "item_id" in events.collect_schema():
+        return events.rename({"item_id": "track_id", "category_id": "track_group"})
+    return events
